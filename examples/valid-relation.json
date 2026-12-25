@@ -1,0 +1,36 @@
+{
+  "schema": "wellmanifest.complementarity/relation/v1",
+  "relationId": "rel:urg-to-docs:v1",
+  "source": {
+    "scope": "scope://github.com/wellmanifest/urg",
+    "repository": "wellmanifest/urg",
+    "revision": "a8c7257000000000000000000000000000000000"
+  },
+  "target": {
+    "scope": "scope://github.com/wellmanifest/docs",
+    "repository": "wellmanifest/docs",
+    "revision": "d9b7e2b000000000000000000000000000000000"
+  },
+  "context": {
+    "task": "gap-evidence-binding",
+    "urgGapId": "urg://wellmanifest/docs/docs-gap-01",
+    "urgRevision": "a8c7257000000000000000000000000000000000",
+    "environmentDigest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "relationType": "complements",
+  "status": "proven",
+  "sourceMapping": {
+    "repository": "semcod/complementarity",
+    "status": "unknown",
+    "revision": null
+  },
+  "evidence": {
+    "trialId": "trial-docs-gap-01",
+    "revision": "d9b7e2b000000000000000000000000000000000",
+    "artifactDigest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "producer": "agent:builder",
+    "verifiedBy": "agent:independent-validator",
+    "replayable": true
+  },
+  "executionAuthorized": false
+}
