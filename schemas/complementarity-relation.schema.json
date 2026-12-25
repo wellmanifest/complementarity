@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.com/schemas/complementarity-relation/v1",
+  "title": "Wellmanifest Complementarity Relation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "relationId",
+    "source",
+    "target",
+    "context",
+    "relationType",
+    "status",
+    "sourceMapping",
+    "evidence",
+    "executionAuthorized"
+  ],
+  "properties": {
+    "schema": {
+      "const": "wellmanifest.complementarity/relation/v1"
+    },
+    "relationId": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$"
+    },
+    "source": { "$ref": "#/$defs/endpoint" },
+    "target": { "$ref": "#/$defs/endpoint" },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task", "urgGapId", "urgRevision", "environmentDigest"],
+      "properties": {
+        "task": { "type": "string", "minLength": 1 },
+        "urgGapId": { "type": ["string", "null"], "minLength": 1 },
+        "urgRevision": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" },
+        "environmentDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "relationType": {
+      "enum": ["complements", "depends_on", "supersedes", "conflicts_with", "unknown"]
+    },
+    "status": {
+      "enum": ["proven", "unknown", "refuted"]
+    },
+    "sourceMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "status", "revision"],
+      "properties": {
+        "repository": { "type": "string", "minLength": 1 },
+        "status": { "enum": ["resolved", "unknown"] },
+        "revision": { "type": ["string", "null"], "pattern": "^[0-9a-f]{40}$" }
+      }
+    },
+    "evidence": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "trialId",
+            "revision",
+            "artifactDigest",
+            "producer",
+            "verifiedBy",
+            "replayable"
+          ],
+          "properties": {
+            "trialId": { "type": "string", "minLength": 1 },
+            "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "artifactDigest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+            "producer": { "type": "string", "minLength": 1 },
+            "verifiedBy": { "type": "string", "minLength": 1 },
+            "replayable": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "executionAuthorized": {
+      "const": false
+    }
+  },
+  "$defs": {
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "repository", "revision"],
+      "properties": {
+        "scope": { "type": "string", "pattern": "^scope://" },
+        "repository": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" }
+      }
+    }
+  }
+}
