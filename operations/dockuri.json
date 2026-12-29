@@ -1,0 +1,89 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "wellmanifest-complementarity",
+  "repository": "https://github.com/wellmanifest/complementarity",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "load_complementarity_json",
+      "name": "load_complementarity_json",
+      "uri": "proc://wellmanifest-complementarity/load-strict-json/v1",
+      "desc": "Load a complementarity relation JSON file strictly (rejecting duplicate keys and non-finite constants) without mutating state or granting authority.",
+      "effects": ["read"],
+      "runtimeRef": "standard/complementarity_check.py:load_strict_json",
+      "tags": ["complementarity", "read", "strict-json"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object"
+      }
+    },
+    {
+      "id": "validate_complementarity_relation",
+      "name": "validate_complementarity_relation",
+      "uri": "proc://wellmanifest-complementarity/validate-relation/v1",
+      "desc": "Validate one contextual complementarity relation fail-closed against wellmanifest.complementarity/relation/v1 without granting execution authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/complementarity_check.py:validate_relation",
+      "tags": ["complementarity", "validate", "relation"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["record"],
+        "properties": {
+          "record": {"type": "object"},
+          "schema_path": {"type": "string", "minLength": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "array",
+        "items": {"type": "object"}
+      }
+    },
+    {
+      "id": "replay_complementarity_relations",
+      "name": "replay_complementarity_relations",
+      "uri": "proc://wellmanifest-complementarity/replay-relations/v1",
+      "desc": "Deterministically replay complementarity relation records with deduplication and conflict refusal without granting execution authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/complementarity_check.py:replay_relations",
+      "tags": ["complementarity", "replay", "dedupe"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["records"],
+        "properties": {
+          "records": {"type": "array", "items": {"type": "object"}},
+          "schema_path": {"type": "string", "minLength": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "ok",
+          "acceptedCount",
+          "deduplicatedCount",
+          "relations",
+          "executionAuthorized"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.complementarity/replay-result/v1"},
+          "ok": {"type": "boolean"},
+          "acceptedCount": {"type": "integer", "minimum": 0},
+          "deduplicatedCount": {"type": "integer", "minimum": 0},
+          "relations": {"type": "array", "items": {"type": "object"}},
+          "executionAuthorized": {"const": false}
+        }
+      }
+    }
+  ]
+}
