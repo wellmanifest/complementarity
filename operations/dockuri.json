@@ -22,7 +22,8 @@
         }
       },
       "outputSchema": {
-        "type": "object"
+        "type": "object",
+        "additionalProperties": {"type": ["string", "number", "boolean", "array", "object", "null"]}
       }
     },
     {
@@ -44,7 +45,15 @@
       },
       "outputSchema": {
         "type": "array",
-        "items": {"type": "object"}
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "detail"],
+          "properties": {
+            "code": {"type": "string"},
+            "detail": {"type": "string"}
+          }
+        }
       }
     },
     {
@@ -80,7 +89,13 @@
           "ok": {"type": "boolean"},
           "acceptedCount": {"type": "integer", "minimum": 0},
           "deduplicatedCount": {"type": "integer", "minimum": 0},
-          "relations": {"type": "array", "items": {"type": "object"}},
+          "relations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {"type": ["string", "number", "boolean", "array", "object", "null"]}
+            }
+          },
           "executionAuthorized": {"const": false}
         }
       }
