@@ -49,6 +49,40 @@ def _load_module_from_path(rel_path: str):
 
 
 class ComplementarityDockuriManifestTests(unittest.TestCase):
+    def _assert_closed_schema(self, schema: object, path: str) -> None:
+        self.assertIsInstance(schema, dict, f"{path}: schema must be an object")
+        assert isinstance(schema, dict)
+        if "anyOf" in schema:
+            branches = schema["anyOf"]
+            self.assertIsInstance(branches, list, f"{path}.anyOf must be a list")
+            self.assertTrue(branches, f"{path}.anyOf must be non-empty")
+            for idx, branch in enumerate(branches):
+                self._assert_closed_schema(branch, f"{path}.anyOf[{idx}]")
+            return
+        if "const" in schema:
+            return
+        stype = schema.get("type")
+        if stype == "object":
+            additional = schema.get("additionalProperties")
+            self.assertIsNot(additional, True, f"{path}: additionalProperties=true is open")
+            props = schema.get("properties")
+            if isinstance(props, dict) and props:
+                for key, sub in props.items():
+                    self._assert_closed_schema(sub, f"{path}.properties.{key}")
+            else:
+                self.assertTrue(
+                    additional is False or (isinstance(additional, dict) and bool(additional)),
+                    f"{path}: object schema needs closed properties or typed additionalProperties",
+                )
+            if isinstance(additional, dict):
+                self.assertTrue(additional, f"{path}: empty additionalProperties object is open")
+        elif stype == "array":
+            items = schema.get("items")
+            self.assertIsInstance(items, dict, f"{path}: array schema requires items object")
+            self._assert_closed_schema(items, f"{path}.items")
+        else:
+            self.assertIsNotNone(stype, f"{path}: schema must declare type, const, or anyOf")
+
     def test_manifest_is_closed_read_only_and_secret_free(self) -> None:
         raw_text = MANIFEST_PATH.read_text(encoding="utf-8")
         self.assertIsNone(SECRET_PATTERN.search(raw_text))
@@ -74,6 +108,7 @@ class ComplementarityDockuriManifestTests(unittest.TestCase):
             self.assertTrue(set(op["effects"]).issubset({"pure", "read"}))
             self.assertEqual(op["inputSchema"]["type"], "object")
             self.assertIs(op["inputSchema"]["additionalProperties"], False)
+            self._assert_closed_schema(op["outputSchema"], f"{op['id']}.outputSchema")
 
         replay_op = next(op for op in ops if op["id"] == "replay_complementarity_relations")
         self.assertIs(replay_op["outputSchema"]["additionalProperties"], False)
@@ -81,6 +116,7 @@ class ComplementarityDockuriManifestTests(unittest.TestCase):
 
     def test_all_three_runtime_refs_resolve_match_signatures_and_invoke(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
+        ops_by_id = {op["id"]: op for op in manifest["operations"]}
         resolved: dict[str, object] = {}
         for op in manifest["operations"]:
             rel_path, symbol = op["runtimeRef"].split(":", 1)
@@ -104,8 +140,12 @@ class ComplementarityDockuriManifestTests(unittest.TestCase):
         self.assertIsInstance(rec, dict)
         self.assertIs(rec["executionAuthorized"], False)
 
-        findings = validate_fn(rec)
-        self.assertEqual(findings, [])
+        self.assertEqual(validate_fn(rec), [])
+        bad_findings = validate_fn({})
+        self.assertTrue(bad_findings)
+        finding_req = set(ops_by_id["validate_complementarity_relation"]["outputSchema"]["items"]["required"])
+        for finding in bad_findings:
+            self.assertEqual(set(finding), finding_req)
 
         replayed = replay_fn([rec, copy.deepcopy(rec)])
         self.assertEqual(replayed["schema"], "wellmanifest.complementarity/replay-result/v1")
